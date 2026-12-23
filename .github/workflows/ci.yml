@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: CLI smoke test
+        shell: bash
+        run: |
+          python scripts/readme_hero.py --from examples/transcript.txt -o out/demo.svg
+          python scripts/readme_hero.py --run "python -c \"print('OK')\"" -o out/run.svg --theme light
+          python -c "import xml.dom.minidom as m; m.parse('out/demo.svg'); m.parse('out/run.svg'); print('well-formed')"

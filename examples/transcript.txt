@@ -1,0 +1,15 @@
+$ python3 scripts/cred_audit.py --projects ~/code
+agent-cred-audit  /Users/dev  +projects ~/code
+
+11 credential files  (10 high, 8 with live-token indicators)
+
+AI agents:
+  high   ~/.claude/.credentials.json    3d  [LIVE: JWT]
+  high   ~/.codex/auth.json            40d  [LIVE: OpenAI key; WORLD-READABLE 0644]
+Cloud and infrastructure:
+  high   ~/.aws/credentials           210d  [LIVE: AWS access key id]
+  medium ~/.aws/config                210d
+# escalation
+  high   docker socket: writable
+
+ACTION: credentials present with a high-risk condition
