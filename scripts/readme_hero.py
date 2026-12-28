@@ -95,7 +95,7 @@ def spans_for(line: str, rules: list[tuple[str, str, bool]], theme: dict) -> lis
     return out
 
 
-NBSP = "\u00a0"  # browsers collapse plain spaces in SVG text, and xml:space is no longer honoured everywhere
+SPACE, NBSP = " ", "\u00a0"  # browsers collapse plain spaces in SVG text, and xml:space is no longer honoured everywhere
 
 
 def build_svg(command: str, lines: list[str], theme_name: str = "github-dark", title: str | None = None,
@@ -121,7 +121,7 @@ def build_svg(command: str, lines: list[str], theme_name: str = "github-dark", t
         weight = ' font-weight="bold"' if bold else ""
         for t, col in spans:
             if t:
-                parts.append(f'<text x="{cx:.1f}" y="{y}" fill="{col or fg}"{weight}>{escape(t).replace(' ', NBSP)}</text>')
+                parts.append(f'<text x="{cx:.1f}" y="{y}" fill="{col or fg}"{weight}>{escape(t).replace(SPACE, NBSP)}</text>')
                 cx += len(t) * CHAR_W
         return parts
 
