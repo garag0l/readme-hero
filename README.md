@@ -1,17 +1,16 @@
 # readme-hero
 
-**The animated terminal at the top of every repo you wish yours looked like. One command, one SVG, no GIF, no JavaScript, no ffmpeg.**
+An animated terminal for your README, made from a real run of your command. One SVG. No GIF, no JavaScript, no screen recorder.
 
-[![CI](https://github.com/garag0l/readme-hero/actions/workflows/ci.yml/badge.svg)](https://github.com/garag0l/readme-hero/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Works with Claude Code](https://img.shields.io/badge/works%20with-Claude%20Code-d97757)](https://claude.com/claude-code)
-[![GitHub stars](https://img.shields.io/github/stars/garag0l/readme-hero?style=flat)](https://github.com/garag0l/readme-hero/stargazers)
+[![CI](https://github.com/garag0l/readme-hero/actions/workflows/ci.yml/badge.svg)](https://github.com/garag0l/readme-hero/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-![readme-hero recording itself generating docs/demo.svg](docs/demo-self.svg)
+<img src="docs/demo.svg" alt="A command types itself out and prints a color palette, each hex code in its own color" width="600">
 
-That picture was made by the command in it. Here is what it made:
+```bash
+npx skills add garag0l/readme-hero
+```
 
-![a credential scanner's output, typed out and streamed in, with severities coloured](docs/demo.svg)
+That adds it to Claude Code and other coding agents as a skill. [Other ways to install](#install)
 
 ## Why this exists
 
@@ -45,6 +44,7 @@ More:
 ```bash
 --from transcript.txt            # paste a transcript instead of running; first line is the command
 --title "mytool 2.1"             # title-bar text
+--no-window                      # leave out the title bar and its three dots
 --theme light                    # github-dark (default), light, dracula, solarized
 --max-lines 30 --max-width 100   # truncation; default 40 lines, 110 characters
 --cycle 12                       # loop length in seconds; default fits the output
@@ -66,16 +66,19 @@ Clone it into `~/.claude/skills/readme-hero` and Claude will reach for it whenev
 | [`scripts/readme_hero.py`](scripts/readme_hero.py) | The generator |
 | [`SKILL.md`](SKILL.md) | How to pick the command, colour it, and place it |
 | [`examples/transcript.txt`](examples/transcript.txt) | A transcript to try `--from` on |
-| [`docs/make_demo.py`](docs/make_demo.py) | Regenerates the two images above |
-| [`tests/`](tests) | 20 unit tests |
+| [`tests/`](tests) | 23 unit tests |
 
 ## How it's tested
 
 CI runs on Ubuntu and Windows, Python 3.11 and 3.13: colour rules (leading severities, inline uppercase, whole-line, capture groups, custom rules replacing defaults, spans reassemble to the original line), SVG output (well-formed with quotes and angle brackets in the command, finished frame present un-animated, width tracks the longest line, truncation, every theme, deterministic), transcript cleaning, and the CLI end to end with `--run`, `--from` and an empty transcript.
 
-## Used on
+## More from Murat Bekgi
 
-[agent-cred-audit](https://github.com/garag0l/agent-cred-audit), [sincerely](https://github.com/garag0l/sincerely), [phish-triage](https://github.com/garag0l/phish-triage), [sigma-rule-writer](https://github.com/garag0l/sigma-rule-writer), [palette-kit](https://github.com/garag0l/palette-kit), [resume-tailor](https://github.com/garag0l/resume-tailor). Open a PR to add yours.
+- [squeegee](https://github.com/garag0l/squeegee): before and after images for a README
+- [palette-kit](https://github.com/garag0l/palette-kit): color palettes with contrast checks
+- [sincerely](https://github.com/garag0l/sincerely): does this sound like AI?
+
+I'm a penetration tester and write about security at [muratbekgi.com](https://muratbekgi.com).
 
 ## License
 

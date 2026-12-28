@@ -95,18 +95,22 @@ def spans_for(line: str, rules: list[tuple[str, str, bool]], theme: dict) -> lis
     return out
 
 
+NBSP = "\u00a0"  # browsers collapse plain spaces in SVG text, and xml:space is no longer honoured everywhere
+
+
 def build_svg(command: str, lines: list[str], theme_name: str = "github-dark", title: str | None = None,
               rules: list[tuple[str, str, bool]] | None = None, cycle: float = 9.0, max_width: int = 110,
-              prompt: str = "$ ", aria: str | None = None) -> str:
+              prompt: str = "$ ", aria: str | None = None, window: bool = True) -> str:
+    top = TOP if window else PAD // 2
     theme = THEMES[theme_name]
     rules = DEFAULT_RULES if rules is None else rules
     body = [spans_for(ln[:max_width], rules, theme) for ln in lines]
     cmd_text = prompt + command
     longest = max([len(cmd_text)] + [sum(len(t) for t, _ in s) for s in body])
     width = int(PAD * 2 + CHAR_W * longest)
-    height = TOP + LINE_H * (1 + len(body)) + PAD
-    cmd_w = int(CHAR_W * len(cmd_text)) + 6
-    body_top = TOP + LINE_H
+    height = top + LINE_H * (1 + len(body)) + PAD
+    cmd_w = PAD + int(CHAR_W * len(cmd_text)) + 6
+    body_top = top + LINE_H
     body_h = LINE_H * len(body) + PAD
     type_end, stream_end, hold_end = 1.6 / cycle, min(0.6, (1.6 + 0.06 * len(body) + 1.0) / cycle), (cycle - 0.6) / cycle
     fg, muted, bg, bar = theme["fg"], theme["muted"], theme["bg"], theme["bar"]
@@ -117,30 +121,30 @@ def build_svg(command: str, lines: list[str], theme_name: str = "github-dark", t
         weight = ' font-weight="bold"' if bold else ""
         for t, col in spans:
             if t:
-                parts.append(f'<text x="{cx:.1f}" y="{y}" fill="{col or fg}"{weight}>{escape(t)}</text>')
+                parts.append(f'<text x="{cx:.1f}" y="{y}" fill="{col or fg}"{weight}>{escape(t).replace(' ', NBSP)}</text>')
                 cx += len(t) * CHAR_W
         return parts
 
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" role="img" aria-label="{escape(aria, {chr(34): "&quot;"})}">',
         "<defs>",
-        f'<clipPath id="cmd"><rect x="0" y="0" width="{cmd_w}" height="{TOP + LINE_H}">'
+        f'<clipPath id="cmd"><rect x="0" y="0" width="{cmd_w}" height="{top + LINE_H}">'
         f'<animate attributeName="width" values="0;{cmd_w};{cmd_w};{cmd_w};0" keyTimes="0;{type_end:.3f};{hold_end:.3f};0.995;1" dur="{cycle}s" repeatCount="indefinite"/></rect></clipPath>',
         f'<clipPath id="body"><rect x="0" y="{body_top}" width="{width}" height="{body_h}">'
         f'<animate attributeName="height" values="0;0;{body_h};{body_h};0" keyTimes="0;{type_end:.3f};{stream_end:.3f};{hold_end:.3f};1" dur="{cycle}s" repeatCount="indefinite"/></rect></clipPath>',
         "</defs>",
         f'<rect width="100%" height="100%" rx="10" fill="{bg}"/>',
-        f'<rect width="100%" height="32" rx="10" fill="{bar}"/><rect y="20" width="100%" height="12" fill="{bar}"/>',
-        '<circle cx="20" cy="16" r="6" fill="#ff5f56"/><circle cx="40" cy="16" r="6" fill="#ffbd2e"/><circle cx="60" cy="16" r="6" fill="#27c93f"/>',
+        *([f'<rect width="100%" height="32" rx="10" fill="{bar}"/><rect y="20" width="100%" height="12" fill="{bar}"/>',
+           '<circle cx="20" cy="16" r="6" fill="#ff5f56"/><circle cx="40" cy="16" r="6" fill="#ffbd2e"/><circle cx="60" cy="16" r="6" fill="#27c93f"/>'] if window else []),
     ]
-    if title:
+    if title and window:
         out.append(f'<text x="{width / 2:.0f}" y="21" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="{muted}">{escape(title)}</text>')
     out.append(f'<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,\'Liberation Mono\',monospace" font-size="{FONT}" xml:space="preserve">')
     out.append('<g clip-path="url(#cmd)">')
-    out += text([(prompt, muted), (command, None)], PAD, TOP + FONT, bold=True)
+    out += text([(prompt, muted), (command, None)], PAD, top + FONT, bold=True)
     out.append("</g>")
     cur_x = PAD + int(CHAR_W * len(cmd_text)) + 2
-    out.append(f'<rect x="{cur_x}" y="{TOP + 4}" width="8" height="15" fill="{fg}"><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1s" repeatCount="indefinite"/></rect>')
+    out.append(f'<rect x="{cur_x}" y="{top + 4}" width="8" height="15" fill="{fg}"><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1s" repeatCount="indefinite"/></rect>')
     out.append('<g clip-path="url(#body)">')
     for i, spans in enumerate(body):
         out += text(spans, PAD, body_top + LINE_H * i + FONT)
@@ -171,6 +175,7 @@ def main(argv=None) -> int:
     src.add_argument("--from", dest="transcript", help="transcript file; first line is the command, the rest is output")
     ap.add_argument("-o", "--out", default="docs/demo.svg")
     ap.add_argument("--title", default=None, help="text in the title bar")
+    ap.add_argument("--no-window", action="store_true", help="leave out the title bar and its three dots")
     ap.add_argument("--theme", default="github-dark", choices=sorted(THEMES))
     ap.add_argument("--color", action="append", default=None, metavar="REGEX=COLOUR[:line]", help="colour rule; repeatable; replaces the defaults")
     ap.add_argument("--max-lines", type=int, default=40, help="truncate output after this many lines (default 40)")
@@ -195,7 +200,7 @@ def main(argv=None) -> int:
         lines = lines[: args.max_lines - 1] + [f"... {len(lines) - args.max_lines + 1} more lines"]
     rules = [parse_rule(s) for s in args.color] if args.color else None
     cycle = args.cycle or round(min(16.0, 5.0 + 0.15 * len(lines)), 1)
-    svg = build_svg(command, lines, args.theme, args.title, rules, cycle, args.max_width, args.prompt, args.aria)
+    svg = build_svg(command, lines, args.theme, args.title, rules, cycle, args.max_width, args.prompt, args.aria, not args.no_window)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(svg, encoding="utf-8")

@@ -104,7 +104,7 @@ class CLICase(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             svg = out.read_text(encoding="utf-8")
             minidom.parseString(svg)
-            self.assertIn("41 more lines", svg)
+            self.assertIn("41 more lines", svg.replace(H.NBSP, " "))
             self.assertNotIn(">45<", svg)
 
     def test_from_transcript(self):
@@ -126,6 +126,29 @@ class CLICase(unittest.TestCase):
             r = subprocess.run([sys.executable, str(ROOT / "scripts" / "readme_hero.py"), "--from", str(t), "-o", str(Path(d) / "o.svg")],
                                capture_output=True, text=True)
             self.assertEqual(r.returncode, 2)
+
+
+class WindowCase(unittest.TestCase):
+    def test_no_window_drops_bar_and_title(self):
+        full = H.build_svg("ls", ["a.txt"], title="files")
+        bare = H.build_svg("ls", ["a.txt"], title="files", window=False)
+        self.assertEqual(full.count("<circle"), 3)
+        self.assertNotIn("<circle", bare)
+        self.assertNotIn("files</text>", bare)
+        height = [int(minidom.parseString(s).documentElement.getAttribute("viewBox").split()[3]) for s in (full, bare)]
+        self.assertLess(height[1], height[0])
+
+
+class LayoutCase(unittest.TestCase):
+    def test_spaces_survive_in_uncoloured_text(self):
+        svg = H.build_svg("ls", ["  text               x"])
+        self.assertIn(H.NBSP * 15, svg)
+
+    def test_command_clip_reaches_the_last_character(self):
+        cmd = "python3 a.py --long-flag"
+        svg = H.build_svg(cmd, ["ok"])
+        clip = int(svg.split('<clipPath id="cmd"><rect x="0" y="0" width="')[1].split('"')[0])
+        self.assertGreaterEqual(clip, H.PAD + H.CHAR_W * len("$ " + cmd))
 
 
 if __name__ == "__main__":
